@@ -1,0 +1,26 @@
+{
+  "note": "Three hand-written examples for qualitative illustration; not a benchmark. Expected labels are illustrative, and the checkpoint was not changed after these predictions.",
+  "examples": [
+    {
+      "message": "Are we still meeting at 6?",
+      "expected_label": "ham",
+      "label": "ham",
+      "spam_probability": 0.013962,
+      "note": "Uncalibrated model score; not a guarantee."
+    },
+    {
+      "message": "Congratulations! Claim your free prize now!",
+      "expected_label": "spam",
+      "label": "ham",
+      "spam_probability": 0.01697,
+      "note": "Uncalibrated model score; not a guarantee."
+    },
+    {
+      "message": "URGENT! You have won a \u00a31000 cash prize. Call 09012345678 now to claim. T&C apply.",
+      "expected_label": "spam",
+      "label": "spam",
+      "spam_probability": 0.985285,
+      "note": "Uncalibrated model score; not a guarantee."
+    }
+  ]
+}

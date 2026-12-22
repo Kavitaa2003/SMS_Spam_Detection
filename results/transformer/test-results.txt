@@ -1,0 +1,18 @@
+test_deduplicate_normalized (test_pipeline.PipelineTests.test_deduplicate_normalized) ... ok
+test_feature_consistent (test_pipeline.PipelineTests.test_feature_consistent) ... ok
+test_fold_local_vocabulary (test_pipeline.PipelineTests.test_fold_local_vocabulary) ... ok
+test_keep_phone_digits (test_pipeline.PipelineTests.test_keep_phone_digits) ... ok
+test_meta_shape (test_pipeline.PipelineTests.test_meta_shape) ... ok
+test_normalize_lookalikes (test_pipeline.PipelineTests.test_normalize_lookalikes) ... ok
+test_comparison_rejects_wrong_fingerprint (test_transformer_experiment.TransformerExperimentTests.test_comparison_rejects_wrong_fingerprint) ... ok
+test_comparison_rejects_wrong_split (test_transformer_experiment.TransformerExperimentTests.test_comparison_rejects_wrong_split) ... ok
+test_matches_original_test_set (test_transformer_experiment.TransformerExperimentTests.test_matches_original_test_set) ... ok
+test_metric_semantics (test_transformer_experiment.TransformerExperimentTests.test_metric_semantics) ... ok
+test_no_overlap (test_transformer_experiment.TransformerExperimentTests.test_no_overlap) ... ok
+test_real_bert_backward_updates_weights (test_transformer_experiment.TransformerExperimentTests.test_real_bert_backward_updates_weights) ... ok
+test_reproducible_split (test_transformer_experiment.TransformerExperimentTests.test_reproducible_split) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.068s
+
+OK

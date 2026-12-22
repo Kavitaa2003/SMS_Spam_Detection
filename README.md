@@ -42,6 +42,42 @@ The ensemble tied the strongest individual model on this split, rather than outp
 
 See [full results](results/evaluation.json), [comparison CSV](results/comparison.csv) and [validation notes](docs/VALIDATION.md).
 
+## Hugging Face + PyTorch fine-tuning experiment
+
+An optional CPU-only experiment fine-tunes a small pretrained BERT encoder
+(4,386,178 trainable parameters) for binary SMS classification using an
+explicit PyTorch training loop. It includes tokenization, dynamic padding,
+weighted cross-entropy, AdamW, backpropagation, validation checkpointing and
+local safetensors inference.
+
+On the same 1,032-message test set, the measured results were:
+
+| Model | Accuracy | Spam precision | Spam recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Character n-gram SVM | 99.13% | 100% | 92.97% | 96.36% |
+| Stacked KNN | 99.13% | 100% | 92.97% | 96.36% |
+| Fine-tuned small BERT | 98.64% | 96.72% | 92.19% | 94.40% |
+
+The transformer used 3,506 training messages and 619 validation messages;
+epoch 3 was selected using validation F1 and loss, followed by one final
+test evaluation. Four CPU epochs plus evaluation and saving took about
+64 seconds in the experiment environment. The classical models used all
+4,125 training messages, so this is a common-test-set comparison rather than
+a controlled equal-training-budget comparison. The transformer made four
+false-positive and ten false-negative errors on the test partition; the
+classical baseline remains the default local app. The benchmark does not
+establish reliability against current real-world spam.
+
+- [Step-by-step implementation and learning guide](docs/TRANSFORMER_EXPERIMENT.md)
+- [Fine-tuning source code](experiments/transformer/)
+- [Actual metrics](results/transformer/metrics.json), [epoch history](results/transformer/history.csv),
+  [comparison](results/transformer/comparison.csv), [13 passing tests](results/transformer/test-results.txt)
+- [Local inference examples including a missed spam example](results/transformer/inference-example.json)
+
+Separate optional CPU dependencies are installed in their own virtual
+environment; first-time download requires internet. No deployed service
+or cloud training is used.
+
 ## Local execution (Windows)
 Install Python 3.12 and run from repository root:
 
@@ -66,7 +102,9 @@ app/
   routers/           # authenticated API and predictions
   static/            # browser UI
 data/spam.csv        # historical public corpus
-tests/               # automated pipeline checks
+experiments/transformer/ # optional pretrained BERT training, prediction, comparison
+requirements-transformer.txt # optional neural experiment dependencies
+tests/               # automated classical and transformer pipeline checks
 results/             # measured comparison, JSON and training log
 docs/                # validation and learning notes
 ```

@@ -12,3 +12,5 @@ env/
 *.db
 *.log
 app/artifacts/
+
+.venv-transformer/

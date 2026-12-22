@@ -1,0 +1,153 @@
+{
+  "status": "completed",
+  "experiment": "pretrained_transformer_fine_tuning",
+  "model": {
+    "model_id": "google/bert_uncased_L-2_H-128_A-2",
+    "requested_revision": "main",
+    "resolved_revision": "30b0a37ccaaa32f332884b96992754e246e48c5f",
+    "max_length": 96,
+    "label_mapping": {
+      "0": "ham",
+      "1": "spam"
+    }
+  },
+  "parameters": 4386178,
+  "trainable_parameters": 4386178,
+  "device": "cpu",
+  "torch": "2.9.1+cpu",
+  "transformers": "4.57.6",
+  "settings": {
+    "epochs": 4,
+    "batch_size": 16,
+    "lr": 5e-05,
+    "threads": 2,
+    "class_weights": [
+      0.5711958408355713,
+      4.011441707611084
+    ],
+    "max_length": 96,
+    "optimizer": "AdamW",
+    "scheduler": "linear warmup 10%",
+    "decision_threshold": 0.5
+  },
+  "split": {
+    "seed": 42,
+    "validation_fraction": 0.15,
+    "dataset_sha256": "c140ed81dac92497fbe6617c6150fcf7b4c12d71dae1f4a6385c9695de717e11",
+    "quality": {
+      "raw_rows": 5572,
+      "unique_rows": 5157,
+      "removed_rows": 415,
+      "conflicting_keys": 0
+    },
+    "classical_training_rows": 4125,
+    "train": {
+      "rows": 3506,
+      "spam": 437,
+      "ham": 3069,
+      "fingerprint": "f4d400c0448ace711e57a8a8ab3c7d23a3678ec0ae5868570d0cab0c28ace702"
+    },
+    "validation": {
+      "rows": 619,
+      "spam": 77,
+      "ham": 542,
+      "fingerprint": "88c638d4f25f4385a8cb53afa4c232c3420a71ac36b0f712d52d0d39cfa84cb9"
+    },
+    "test": {
+      "rows": 1032,
+      "spam": 128,
+      "ham": 904,
+      "fingerprint": "6c08b79685602c9c3dc4ec5fa60255164261e937ee4834b3995f11b5fab06ed0"
+    },
+    "duplicate_overlap": 0
+  },
+  "best_checkpoint": {
+    "epoch": 3,
+    "validation_metrics": {
+      "accuracy": 0.9951534733441034,
+      "precision": 1.0,
+      "recall": 0.961038961038961,
+      "f1": 0.9801324503311258,
+      "confusion_matrix": [
+        [
+          542,
+          0
+        ],
+        [
+          3,
+          74
+        ]
+      ],
+      "roc_auc": 0.9977236785354866,
+      "average_precision": 0.989336109241665,
+      "loss": 0.09452439319387608,
+      "inference_seconds": 0.4745,
+      "ms_per_example": 0.7666
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.39720474356280816,
+      "validation_loss": 0.13232089707385042,
+      "val_accuracy": 0.9886914378029079,
+      "val_precision": 0.9487179487179487,
+      "val_recall": 0.961038961038961,
+      "val_f1": 0.9548387096774194,
+      "seconds": 15.633
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.14503275736666707,
+      "validation_loss": 0.09662439686129148,
+      "val_accuracy": 0.9951534733441034,
+      "val_precision": 1.0,
+      "val_recall": 0.961038961038961,
+      "val_f1": 0.9801324503311258,
+      "seconds": 16.8
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.10656681405464889,
+      "validation_loss": 0.09452439319387608,
+      "val_accuracy": 0.9951534733441034,
+      "val_precision": 1.0,
+      "val_recall": 0.961038961038961,
+      "val_f1": 0.9801324503311258,
+      "seconds": 14.65
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.09897220441194121,
+      "validation_loss": 0.09506046800593981,
+      "val_accuracy": 0.9951534733441034,
+      "val_precision": 1.0,
+      "val_recall": 0.961038961038961,
+      "val_f1": 0.9801324503311258,
+      "seconds": 15.83
+    }
+  ],
+  "test_metrics": {
+    "accuracy": 0.9864341085271318,
+    "precision": 0.9672131147540983,
+    "recall": 0.921875,
+    "f1": 0.944,
+    "confusion_matrix": [
+      [
+        900,
+        4
+      ],
+      [
+        10,
+        118
+      ]
+    ],
+    "roc_auc": 0.9949011338495575,
+    "average_precision": 0.978073218294127,
+    "loss": 0.17336904502843842,
+    "inference_seconds": 0.8871,
+    "ms_per_example": 0.8596
+  },
+  "training_seconds": 63.924,
+  "limitations": "One historical held-out split. Validation selected by F1; no test-driven tuning. Softmax is not calibrated confidence."
+}
