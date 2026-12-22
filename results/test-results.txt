@@ -1,0 +1,11 @@
+test_deduplicate_normalized (test_pipeline.PipelineTests.test_deduplicate_normalized) ... ok
+test_feature_consistent (test_pipeline.PipelineTests.test_feature_consistent) ... ok
+test_fold_local_vocabulary (test_pipeline.PipelineTests.test_fold_local_vocabulary) ... ok
+test_keep_phone_digits (test_pipeline.PipelineTests.test_keep_phone_digits) ... ok
+test_meta_shape (test_pipeline.PipelineTests.test_meta_shape) ... ok
+test_normalize_lookalikes (test_pipeline.PipelineTests.test_normalize_lookalikes) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.016s
+
+OK

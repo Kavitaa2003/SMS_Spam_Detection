@@ -1,0 +1,125 @@
+Training naive_bayes
+Training linear_svm
+Training random_forest
+Training char_ngram_svm
+{
+  "seed": 42,
+  "folds": 5,
+  "dataset": "spam.csv",
+  "quality": {
+    "raw_rows": 5572,
+    "unique_rows": 5157,
+    "removed_rows": 415,
+    "conflicting_keys": 0
+  },
+  "train": 4125,
+  "test": 1032,
+  "test_spam": 128,
+  "test_ham": 904,
+  "duplicate_overlap": 0,
+  "metrics": {
+    "naive_bayes": {
+      "accuracy": 0.9641472868217055,
+      "precision": 1.0,
+      "recall": 0.7109375,
+      "f1": 0.8310502283105022,
+      "confusion_matrix": [
+        [
+          904,
+          0
+        ],
+        [
+          37,
+          91
+        ]
+      ],
+      "train_seconds": 0.27
+    },
+    "linear_svm": {
+      "accuracy": 0.9874031007751938,
+      "precision": 1.0,
+      "recall": 0.8984375,
+      "f1": 0.9465020576131687,
+      "confusion_matrix": [
+        [
+          904,
+          0
+        ],
+        [
+          13,
+          115
+        ]
+      ],
+      "train_seconds": 0.299
+    },
+    "random_forest": {
+      "accuracy": 0.9728682170542635,
+      "precision": 0.9716981132075472,
+      "recall": 0.8046875,
+      "f1": 0.8803418803418803,
+      "confusion_matrix": [
+        [
+          901,
+          3
+        ],
+        [
+          25,
+          103
+        ]
+      ],
+      "train_seconds": 2.873
+    },
+    "char_ngram_svm": {
+      "accuracy": 0.9912790697674418,
+      "precision": 1.0,
+      "recall": 0.9296875,
+      "f1": 0.9635627530364372,
+      "confusion_matrix": [
+        [
+          904,
+          0
+        ],
+        [
+          9,
+          119
+        ]
+      ],
+      "train_seconds": 3.12
+    },
+    "majority_vote": {
+      "accuracy": 0.9757751937984496,
+      "precision": 1.0,
+      "recall": 0.8046875,
+      "f1": 0.8917748917748918,
+      "confusion_matrix": [
+        [
+          904,
+          0
+        ],
+        [
+          25,
+          103
+        ]
+      ]
+    },
+    "stacked_knn": {
+      "accuracy": 0.9912790697674418,
+      "precision": 1.0,
+      "recall": 0.9296875,
+      "f1": 0.9635627530364372,
+      "confusion_matrix": [
+        [
+          904,
+          0
+        ],
+        [
+          9,
+          119
+        ]
+      ],
+      "roc_auc": 0.984375,
+      "average_precision": 0.9726259689922481
+    }
+  },
+  "caveat": "Single held-out split on historical dataset; not proof of current scam detection."
+}

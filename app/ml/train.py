@@ -1,120 +1,60 @@
-"""
-Trains the full spam-detection ensemble and saves all artifacts needed for
-inference. Run this once after cloning the repo (see README) — it does not
-get committed to git; it's regenerated locally in under a minute.
-
-Pipeline recap:
-  - 3 base models on word-level TF-IDF: Naive Bayes, Linear SVM, Random Forest
-  - 1 base model on character n-gram TF-IDF: Linear SVM (catches obfuscated
-    spelling / modern link-based patterns word-level features miss)
-  - 8 rule-based heuristic features (URLs, urgency language, etc.)
-  - A KNN meta-model trained on [4 base-model votes + 8 heuristic flags],
-    using cross-validated predictions for the base-model votes to avoid
-    data leakage into the meta-model.
-
-Run from the project root:
-    python -m app.ml.train
-"""
-import os
+"""Reproducible model training: deduplication, fold-local TF-IDF, holdout comparison."""
+import argparse
+import json
+import time
+from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.naive_bayes import MultinomialNB
-from sklearn.svm import LinearSVC
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import StratifiedKFold, train_test_split, cross_val_predict
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.model_selection import train_test_split, cross_val_predict
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import accuracy_score,precision_score,recall_score,f1_score,confusion_matrix,roc_auc_score,average_precision_score
+from app.ml.pipeline import MODEL_NAMES,deduplicate,make_models,meta_features
 
-from app.ml.heuristics import extract_features
+ROOT=Path(__file__).resolve().parents[2]
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "data", "spam.csv")
-ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "..", "artifacts")
+def metrics(y,pred,score=None):
+    out={"accuracy":float(accuracy_score(y,pred)),"precision":float(precision_score(y,pred,zero_division=0)),
+         "recall":float(recall_score(y,pred,zero_division=0)),"f1":float(f1_score(y,pred,zero_division=0)),
+         "confusion_matrix":confusion_matrix(y,pred,labels=[0,1]).tolist()}
+    if score is not None:
+        out["roc_auc"]=float(roc_auc_score(y,score));out["average_precision"]=float(average_precision_score(y,score))
+    return out
 
-
-def load_data():
-    df = pd.read_csv(DATA_PATH, encoding="utf-8-sig")
-    df = df[['label', 'message']]
-    df['label'] = df['label'].map({'spam': 1, 'ham': 0})
-    return df
-
+def train(dataset,artifact_dir,results,seed=42):
+    frame,quality=deduplicate(pd.read_csv(dataset,encoding="utf-8-sig"))
+    xtr,xte,ytr,yte=train_test_split(frame.message,frame.target,test_size=.2,stratify=frame.target,random_state=seed)
+    train_keys=set(frame.loc[xtr.index,"key"]);test_keys=set(frame.loc[xte.index,"key"])
+    if train_keys & test_keys:raise RuntimeError("Duplicate messages crossed holdout split")
+    xtr=xtr.tolist();xte=xte.tolist();ytr=ytr.to_numpy();yte=yte.to_numpy()
+    cv=StratifiedKFold(n_splits=5,shuffle=True,random_state=seed)
+    models=make_models(seed)
+    out_of_fold=[];heldout=[];report={}
+    for name in MODEL_NAMES:
+        m=models[name];start=time.perf_counter()
+        print("Training",name,flush=True)
+        out_of_fold.append(cross_val_predict(m,xtr,ytr,cv=cv,method="predict"))
+        m.fit(xtr,ytr);p=m.predict(xte);heldout.append(p)
+        report[name]={**metrics(yte,p),"train_seconds":round(time.perf_counter()-start,3)}
+    metatr=meta_features(np.column_stack(out_of_fold),xtr);metate=meta_features(np.column_stack(heldout),xte)
+    majority=(np.column_stack(heldout).sum(axis=1)>2).astype(int)
+    report["majority_vote"]=metrics(yte,majority)
+    meta=KNeighborsClassifier(n_neighbors=5);meta.fit(metatr,ytr)
+    pred=meta.predict(metate);score=meta.predict_proba(metate)[:,list(meta.classes_).index(1)]
+    report["stacked_knn"]=metrics(yte,pred,score)
+    artifact_dir=Path(artifact_dir);artifact_dir.mkdir(parents=True,exist_ok=True)
+    joblib.dump({"models":models,"meta_model":meta,"model_names":MODEL_NAMES,"version":2},artifact_dir/"ensemble_v2.joblib",compress=3)
+    output={"seed":seed,"folds":5,"dataset":Path(dataset).name,"quality":quality,"train":len(xtr),"test":len(xte),
+            "test_spam":int(yte.sum()),"test_ham":int(len(yte)-yte.sum()),"duplicate_overlap":0,
+            "metrics":report,"caveat":"Single held-out split on historical dataset; not proof of current scam detection."}
+    results=Path(results);results.mkdir(parents=True,exist_ok=True)
+    (results/"evaluation.json").write_text(json.dumps(output,indent=2)+"\n",encoding="utf-8")
+    pd.DataFrame([{"model":name,**{k:v for k,v in row.items() if k!="confusion_matrix"}} for name,row in report.items()]).to_csv(results/"comparison.csv",index=False)
+    print(json.dumps(output,indent=2));return output
 
 def main():
-    os.makedirs(ARTIFACTS_DIR, exist_ok=True)
-
-    df = load_data()
-    X_train, X_test, y_train, y_test = train_test_split(
-        df['message'], df['label'], test_size=0.2, stratify=df['label'], random_state=42
-    )
-
-    print(f"Training on {len(X_train)} messages, testing on {len(X_test)}...")
-
-    # --- Feature extraction ---
-    word_vectorizer = TfidfVectorizer(stop_words='english')
-    X_train_word = word_vectorizer.fit_transform(X_train)
-    X_test_word = word_vectorizer.transform(X_test)
-
-    char_vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5))
-    X_train_char = char_vectorizer.fit_transform(X_train)
-    X_test_char = char_vectorizer.transform(X_test)
-
-    heuristics_train = np.array([extract_features(msg) for msg in X_train])
-    heuristics_test = np.array([extract_features(msg) for msg in X_test])
-
-    # --- Honest, cross-validated meta-features (avoids leakage) ---
-    print("Generating cross-validated meta-features...")
-    nb_meta_train = cross_val_predict(MultinomialNB(), X_train_word, y_train, cv=5)
-    svm_meta_train = cross_val_predict(LinearSVC(), X_train_word, y_train, cv=5)
-    rf_meta_train = cross_val_predict(
-        RandomForestClassifier(n_estimators=200, random_state=42), X_train_word, y_train, cv=5
-    )
-    char_svm_meta_train = cross_val_predict(LinearSVC(), X_train_char, y_train, cv=5)
-
-    meta_X_train = np.column_stack([nb_meta_train, svm_meta_train, rf_meta_train, char_svm_meta_train])
-    meta_X_train = np.hstack([meta_X_train, heuristics_train])
-
-    # --- Final base models, trained on all available training data ---
-    print("Training final base models...")
-    nb_final = MultinomialNB().fit(X_train_word, y_train)
-    svm_final = LinearSVC().fit(X_train_word, y_train)
-    rf_final = RandomForestClassifier(n_estimators=200, random_state=42).fit(X_train_word, y_train)
-    char_svm_final = LinearSVC().fit(X_train_char, y_train)
-
-    nb_meta_test = nb_final.predict(X_test_word)
-    svm_meta_test = svm_final.predict(X_test_word)
-    rf_meta_test = rf_final.predict(X_test_word)
-    char_svm_meta_test = char_svm_final.predict(X_test_char)
-
-    meta_X_test = np.column_stack([nb_meta_test, svm_meta_test, rf_meta_test, char_svm_meta_test])
-    meta_X_test = np.hstack([meta_X_test, heuristics_test])
-
-    # --- Meta-model ---
-    print("Training KNN meta-model...")
-    meta_model = KNeighborsClassifier(n_neighbors=5)
-    meta_model.fit(meta_X_train, y_train)
-
-    # --- Evaluate final pipeline ---
-    y_pred = meta_model.predict(meta_X_test)
-    print("\n=== Final Ensemble Performance (held-out test set) ===")
-    print(f"Accuracy:  {accuracy_score(y_test, y_pred):.4f}")
-    print(f"Precision: {precision_score(y_test, y_pred):.4f}")
-    print(f"Recall:    {recall_score(y_test, y_pred):.4f}")
-    print(f"F1 score:  {f1_score(y_test, y_pred):.4f}")
-
-    # --- Save everything needed for inference ---
-    joblib.dump(word_vectorizer, os.path.join(ARTIFACTS_DIR, "word_vectorizer.pkl"))
-    joblib.dump(char_vectorizer, os.path.join(ARTIFACTS_DIR, "char_vectorizer.pkl"))
-    joblib.dump(nb_final, os.path.join(ARTIFACTS_DIR, "nb_model.pkl"))
-    joblib.dump(svm_final, os.path.join(ARTIFACTS_DIR, "svm_model.pkl"))
-    joblib.dump(rf_final, os.path.join(ARTIFACTS_DIR, "rf_model.pkl"))
-    joblib.dump(char_svm_final, os.path.join(ARTIFACTS_DIR, "char_svm_model.pkl"))
-    joblib.dump(meta_model, os.path.join(ARTIFACTS_DIR, "meta_model.pkl"))
-
-    print(f"\nAll artifacts saved to {os.path.abspath(ARTIFACTS_DIR)}")
-    print("You can now start the API with: uvicorn app.main:app --reload")
-
-
-if __name__ == "__main__":
-    main()
+    p=argparse.ArgumentParser();p.add_argument("--dataset",type=Path,default=ROOT/"data/spam.csv")
+    p.add_argument("--artifacts",type=Path,default=ROOT/"app/artifacts");p.add_argument("--results",type=Path,default=ROOT/"results")
+    p.add_argument("--seed",type=int,default=42)
+    a=p.parse_args();train(a.dataset,a.artifacts,a.results,a.seed)
+if __name__=="__main__":main()
