@@ -5,14 +5,13 @@ These are combined with the trained ML models' votes as extra input
 features for the meta-model.
 """
 import re
-import re
 import unicodedata
 
 # Common cross-script lookalikes used to dodge keyword filters
 # (Cyrillic/Greek letters that render almost identically to Latin ones).
 HOMOGLYPH_MAP = str.maketrans({
     'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
-    'і': 'i', 'ѕ': 's', 'ԁ': 'd', 'ℊ': 'g', '℮': 'e', '|': 'l', '0': 'o',
+    'і': 'i', 'ѕ': 's', 'ԁ': 'd', 'ℊ': 'g', '℮': 'e',
 })
 
 
@@ -57,7 +56,7 @@ def extract_features(message: str) -> list:
     has_urgency_words = 1 if any(word in text for word in URGENCY_WORDS) else 0
     has_prize_words = 1 if any(word in text for word in PRIZE_WORDS) else 0
     has_phone_number = 1 if PHONE_PATTERN.search(text) else 0
-    has_currency_symbol = 1 if re.search(r'[$£€]', message) else 0
+    has_currency_symbol = 1 if re.search(r'[$£€₹]', message) else 0
 
     exclamation_count = message.count('!')
     has_excessive_punctuation = 1 if exclamation_count >= 2 else 0

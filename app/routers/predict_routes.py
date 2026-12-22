@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -22,7 +22,10 @@ def predict_message(
     what "optional auth" looks like in practice: same endpoint, different
     behavior depending on whether the caller is identified.
     """
-    result = run_prediction(payload.message)
+    try:
+        result = run_prediction(payload.message)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     if current_user is not None:
         entry = models.CheckHistory(
